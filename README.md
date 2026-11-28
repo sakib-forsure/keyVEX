@@ -69,7 +69,7 @@ A password manager earns trust by what it makes impossible, not by what it promi
 - **Security audit.** A live health score that flags weak, reused, compromised and aging passwords.
 - **Backup and import.** Export an encrypted `.json` backup or a `.csv` file. Import from Chrome, Bitwarden, 1Password or CSV. Imports stay separate until you promote them into the main vault.
 - **Offline-first sync.** Changes are saved locally, queued, and merged automatically when you are online again, with deletion tracking so removed items do not come back.
-- **Glass interface.** One sky-to-navy glass theme with a single **Glass effect** slider (Settings, then Appearance). The level you choose is saved on your device and stays exactly as you set it until you move the slider yourself.
+- **Glass interface.** One sky-to-navy glass theme at full glass strength. It is fixed, so it always looks the same on every device and cannot be changed by accident.
 - **Auto-lock.** Lock after 1, 5, 15 or 30 minutes of inactivity, or the moment the tab is hidden.
 - **Installable.** Add it to your home screen or desktop. It works offline after the first visit.
 
