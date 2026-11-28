@@ -1,0 +1,21 @@
+:root {
+  /* palette — taken from the reference artwork */
+  --ok: #5bd98c;
+  --warn: #ffc24b;
+  --danger: #ff6b5e;
+
+
+  --font-display: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --font-body: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --spring: cubic-bezier(0.34, 1.45, 0.5, 1);
+  --r-pill: 999px;
+  --r-card: 24px;
+  --col: 520px;
+  --side: 280px;
+  --wide: 1180px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
