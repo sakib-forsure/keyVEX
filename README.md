@@ -43,7 +43,7 @@ Even when synced across devices via **Google Cloud Firestore**, the server store
 - ⚡ **Built-In Security Audit** — Live vault health score with automatic detection of weak, reused, compromised, and aging passwords.
 - 🎲 **Smart Password & Passphrase Generator** — High-entropy character and multi-word passphrase generator with an encrypted history popup modal (`YYYY-MM-DD HH:MM:SS` timestamps, character counts, one-click copy, and selective deletion).
 - 🔄 **One-Click Backup & Restore** — Export encrypted `.json` backups or plaintext `.csv` archives, and import credentials from Chrome, Bitwarden, 1Password, or CSV directly into your main vault.
-- 🎨 **5 Signature Glassmorphic Themes** — Ships with **Ocean** (Default), **Sunset**, **Aurora**, **Monolith**, and **Daylight** with full dark/light adaptability.
+- 🎨 **One Liquid-Glass Theme** — a single sky-to-navy glass look taken from the logo (no dark/light switch). Settings → Appearance has an Apple-style **Glass effect** slider (Solid ↔ Clear) ; colours are fixed and text contrast stays ≥ 4.5:1 at every position.
 - 🧭 **Native URL Routing & In-App Password Reset** — Clean browser history navigation (`/login`, `/register`, `/passkey`, `/vault`) and built-in Firebase password reset confirmation right inside the app.
 
 ---
