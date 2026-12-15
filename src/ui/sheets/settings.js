@@ -12,6 +12,25 @@ import { csvToEntries } from "../../core/csv.js";
 import { isInstalled, canPromptInstall, startInstallFlow } from "../components/install.js";
 import { generateTotpSecret, verifyTotpCode, getTotpUri, generateQrSvg } from "../../core/totp.js";
 
+/** One-line description of an importable record for the preview list. Never shows a secret. */
+const previewLine = (r) => {
+  if (r?.type === "api") return `${r.service || "API key"} · ${r.name || "credential"}`;
+  if (r?.type === "env") return `${r.project || "Project"} / ${r.filename || ".env"}`;
+  return `${r?.service || "Saved Password"} (${r?.username || "no username"})`;
+};
+
+/** Nothing is dropped silently: records that could not be imported (too large, invalid) are listed with the reason. */
+function showRejectedImports(rejected) {
+  const why = (c) => (c === "ENTRY_TOO_LARGE" ? "too large to sync (over the single-record limit)" : "missing required data");
+  openSheet({
+    title: `${rejected.length} item${rejected.length === 1 ? "" : "s"} not imported`,
+    content: [
+      h("p", { class: "muted" }, "These were left out so nothing is cut off or corrupted. Everything else was imported."),
+      ...rejected.slice(0, 50).map((r) => h("div", { class: "kv glass" }, h("div", { class: "k" }, h("small", null, why(r.code)), h("div", { class: "v" }, r.label || "(no name)"))))
+    ]
+  });
+}
+
 const download = (name, text, type = "application/json") => {
   const a = h("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -98,6 +117,18 @@ export function openSettings(ctx, onChange) {
     }),
     h("span", { class: "track" }),
     "Lock immediately when tab is hidden"
+  );
+
+  // Site icons: fetched straight from the site you typed (https://<that-site>/favicon.ico), never through a third party,
+  // never with any vault data. Off → every logo comes from the offline marks or a letter.
+  const faviconToggle = h("label", { class: "switch" },
+    h("input", {
+      type: "checkbox",
+      checked: s.favicons !== false ? true : null,
+      onchange: (e) => { setSetting("favicons", Boolean(e.target.checked)); }
+    }),
+    h("span", { class: "track" }),
+    "Show website icons"
   );
 
   const currentPair = (autofocus = true) => ({
@@ -524,7 +555,7 @@ export function openSettings(ctx, onChange) {
               if (parsed.preview?.length) {
                 previewWrap.replaceChildren(
                   h("div", { class: "notice info", style: { display: "grid", gap: "6px" } },
-                    h("strong", null, `Ready to import: ${parsed.items.length} passwords found`),
+                    h("strong", null, `Ready to import: ${parsed.items.length} item${parsed.items.length === 1 ? "" : "s"} found`),
                     ...parsed.preview.map((r) => h("div", { class: "small muted" }, `• ${r.service} (${r.username})`))
                   )
                 );
@@ -536,8 +567,8 @@ export function openSettings(ctx, onChange) {
               if (items?.length) {
                 previewWrap.replaceChildren(
                   h("div", { class: "notice info", style: { display: "grid", gap: "6px" } },
-                    h("strong", null, `Ready to restore: ${items.length} passwords found`),
-                    ...items.slice(0, 5).map((r) => h("div", { class: "small muted" }, `• ${r.service} (${r.username || "no username"})`))
+                    h("strong", null, `Ready to restore: ${items.length} item${items.length === 1 ? "" : "s"} found`),
+                    ...items.slice(0, 5).map((r) => h("div", { class: "small muted" }, `• ${previewLine(r)}`))
                   )
                 );
               }
@@ -556,7 +587,7 @@ export function openSettings(ctx, onChange) {
 
     formSheet({
       title: "Restore & Import",
-      action: "Import Passwords",
+      action: "Import",
       nodes: [warn, fileBtn, picker, previewWrap],
       run: async (sh) => {
         if (!file) throw new Error("Choose a KeyVEX (.json) or CSV file first.");
@@ -574,16 +605,18 @@ export function openSettings(ctx, onChange) {
           items = typeof vault.readBackupAuto === "function"
             ? await vault.readBackupAuto(text)
             : await readBackup(text, { autoRestore: true, email: acct?.email || "" });
-          if (!items.length) throw new Error("That backup file has no passwords in it.");
+          if (!items.length) throw new Error("That backup file has no items in it.");
         }
 
         const added = await vault.importEntries(items, "", {
           skipAuth: true
         });
-        const skippedDups = Math.max(0, items.length - added);
+        const rep = vault.lastImportReport || { duplicates: 0, rejected: [] };
+        const skippedDups = rep.duplicates ?? Math.max(0, items.length - added - (rep.rejected?.length || 0));
         sh.close();
         onChange();
-        toast(`Imported ${added} of ${items.length} passwords${skippedDups ? ` (${skippedDups} duplicate${skippedDups === 1 ? "" : "s"} skipped)` : ""}`);
+        toast(`Imported ${added} of ${items.length} item${items.length === 1 ? "" : "s"}${skippedDups ? ` (${skippedDups} duplicate${skippedDups === 1 ? "" : "s"} skipped)` : ""}${rep.rejected?.length ? ` — ${rep.rejected.length} NOT imported` : ""}`);
+        if (rep.rejected?.length) showRejectedImports(rep.rejected);
       }
     });
   };
@@ -752,6 +785,7 @@ export function openSettings(ctx, onChange) {
       h("div", { class: "group-label" }, "General"),
       h("div", { class: "set-block" }, h("span", { class: "set-label" }, "Auto-lock after inactivity"), lockSeg),
       h("div", { class: "set-block" }, lockOnHideToggle, h("small", { class: "muted", style: { display: "block", marginTop: "6px" } }, "Off: the vault stays open until the auto-lock timer ends — even after a refresh. On: it locks as soon as you leave the tab.")),
+      h("div", { class: "set-block" }, faviconToggle, h("small", { class: "muted", style: { display: "block", marginTop: "6px" } }, "Loads each site’s own icon directly from that site (it sees your IP, nothing from your vault). Off: only offline logos and initials are used.")),
       h("div", { class: "group-label" }, "App"),
       !isInstalled() && row("download", "Add to Home Screen / Install app", canPromptInstall() ? "One tap — installs KeyVEX like a normal app" : "Open KeyVEX like a normal app and keep it available offline", () => { startInstallFlow(); }),
       row("info", "About KeyVEX", "Version 1.0.0 · Created by Abdullah Sakib", () => openAbout(ctx)),
@@ -765,7 +799,7 @@ export function openSettings(ctx, onChange) {
       row("download", "Backup & Export", "Save an encrypted copy of your vault", exportBackup),
       row("upload", "Restore & Import", "Restore a KeyVEX backup (.json) or CSV into your vault", restoreImport),
       h("div", { class: "group-label" }, "Danger zone"),
-      row("trash", "Delete account", "Erases your account and all passwords", erase, true),
+      row("trash", "Delete account", "Erases your account and everything saved in it", erase, true),
       h("div", { class: "row-btns" },
         h("button", { class: "btn glass", type: "button", onclick: () => { closeAllSheets(); ctx.lockNow(); } }, icon("lock", 18), "Lock vault"),
         isTwoLayer && h("button", {

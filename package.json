@@ -11,7 +11,7 @@
     "build": "node scripts/build.mjs",
     "start": "node server/index.js",
     "preview": "vite preview",
-    "test": "node scripts/test.mjs"
+    "test": "node scripts/test.mjs && vitest run"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.1.0",

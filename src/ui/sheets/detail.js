@@ -1,83 +1,28 @@
 import { h } from "../dom.js";
 import { icon } from "../icons.js";
-import { avatar } from "../components/avatar.js";
-import { openSheet, confirmSheet, setBusy } from "../components/sheet.js";
-import { pinField, notice } from "../components/fields.js";
+import { entryAvatar } from "../components/avatar.js";
+import { openSheet } from "../components/sheet.js";
 import { copySecret, flash, toast, strengthMeter } from "../components/feedback.js";
-import { errText, logAuthError } from "../errors.js";
 import { strength } from "../../core/strength.js";
+import { entryTypeOf } from "../../core/entryTypes.js";
 import { openEntryForm } from "./entryForm.js";
+import { safeUrl, openDeleteEntrySheet } from "./deleteEntry.js";
+import { openApiDetail } from "./apiDetail.js";
+import { openEnvEditor } from "./envManager.js";
 
-/** Only http(s) links are ever opened. */
-export function safeUrl(site) {
-  if (!site) return null;
-  try {
-    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(site) ? site : "https://" + site);
-    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
-  } catch { return null; }
-}
+export { safeUrl, openDeleteEntrySheet };
 
-/**
- * PART 4 & B12: Deleting a saved password prompts for the user's current Passkey inside the confirmation sheet,
- * passes it to `vault.remove(passkey, id)`, and states "removed from all your devices" (B12).
- */
-export function openDeleteEntrySheet(ctx, entry, onDeleted) {
-  const { vault } = ctx;
-  const acct = vault.account;
-  const pinLen = acct?.pinLength || acct?.meta?.pinLength || 6;
-  const pkField = pinField({
-    label: "Enter your Passkey",
-    name: "delete-entry-passkey",
-    length: pinLen,
-    autofocus: true,
-    placeholder: pinLen === "strong" ? "Enter your Passkey" : `${pinLen} digits (0–9)`
-  });
-  const msg = h("div", { class: "flow-msg", "aria-live": "polite" });
-  const delBtn = h("button", { class: "btn danger", type: "submit" }, "Delete");
-  const cancelBtn = h("button", { class: "btn glass", type: "button", onclick: () => sheet.close() }, "Cancel");
-
-  const form = h("form", {
-    novalidate: true,
-    class: "flow",
-    onsubmit: async (ev) => {
-      ev.preventDefault();
-      msg.replaceChildren();
-      const pk = pkField.input.value.trim();
-      if (!pk) {
-        msg.replaceChildren(notice("err", "Enter your Passkey to delete this password."));
-        pkField.input.focus();
-        return;
-      }
-      setBusy(delBtn, true, "Deleting…");
-      try {
-        await vault.remove(pk, entry.id);
-        sheet.close();
-        onDeleted?.();
-        toast("Deleted");
-      } catch (err) {
-        logAuthError("deleteEntry", err);
-        msg.replaceChildren(notice("err", errText(err)));
-        pkField.input.value = "";
-        pkField.input.focus();
-      } finally {
-        setBusy(delBtn, false);
-      }
-    }
-  },
-    h("p", { class: "muted" }, `“${entry.service}” will be removed from all your devices. This can’t be undone.`),
-    pkField.root,
-    msg,
-    h("div", { class: "row-btns" }, cancelBtn, delBtn)
-  );
-
-  const sheet = openSheet({
-    title: "Delete this password?",
-    content: form
-  });
-  return sheet;
-}
-
+/** Opens the right detail view for a record: password sheet, API credential sheet or the .env editor. */
 export function openDetail(ctx, id, onChange) {
+  const e = ctx.vault.get(id);
+  if (!e) return;
+  const type = entryTypeOf(e);
+  if (type === "api") return openApiDetail(ctx, id, onChange);
+  if (type === "env") return openEnvEditor(ctx, id, onChange);
+  return openPasswordDetail(ctx, id, onChange);
+}
+
+function openPasswordDetail(ctx, id, onChange) {
   const { vault } = ctx;
   let e = vault.get(id);
   if (!e) return;
@@ -107,7 +52,7 @@ export function openDetail(ctx, id, onChange) {
     title: e.service,
     onClose: () => clearTimeout(rehide),
     content: [
-      h("div", { class: "detail-top" }, avatar(e.service, "lg"), h("div", { class: "grow" }, h("div", { class: "detail-name" }, e.service), h("div", { class: "muted small" }, e.category)), star),
+      h("div", { class: "detail-top" }, entryAvatar(e, "lg"), h("div", { class: "grow" }, h("div", { class: "detail-name" }, e.service), h("div", { class: "muted small" }, e.category)), star),
       e.website && kv("Website", e.website, url && h("a", { class: "icon-btn", href: url, target: "_blank", rel: "noopener noreferrer", "aria-label": "Open website" }, icon("link", 18)), copyBtn("Copy website", e.website, "Website copied")),
       kv("Username or email", e.username, copyBtn("Copy username", e.username, "Username copied")),
       h("div", { class: "kv glass" }, h("div", { class: "k" }, h("small", null, "Password"), pw), eye, copyBtn("Copy password", e.password, "Password copied", true)),

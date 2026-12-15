@@ -8,7 +8,7 @@
 
 `AES-256-GCM` &nbsp;·&nbsp; `PBKDF2-SHA256` &nbsp;·&nbsp; `Offline-first PWA` &nbsp;·&nbsp; `Optional cloud sync` &nbsp;·&nbsp; `MIT licensed`
 
-[**Open the live app**](https://vault.keyvex.workers.dev) &nbsp;·&nbsp; [Run it locally](#run-it-locally) &nbsp;·&nbsp; [Security notes](SECURITY.md) &nbsp;·&nbsp; [Changelog](CHANGELOG.md)
+[**Open the live app**](https://keyvex.netlify.app/) &nbsp;·&nbsp; [Run it locally](#run-it-locally) &nbsp;·&nbsp; [Security notes](SECURITY.md) &nbsp;·&nbsp; [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -75,7 +75,7 @@ A password manager earns trust by what it makes impossible, not by what it promi
 
 ## Try it
 
-- **Use it now.** Open [vault.keyvex.workers.dev](https://vault.keyvex.workers.dev), create an account and set a Passkey.
+- **Use it now.** Open [keyvex.netlify.app](https://keyvex.netlify.app/), create an account and set a Passkey.
 - **Install it as an app.** Android: Chrome, then Install app. iPhone: Safari, then Share, then Add to Home Screen. Desktop: use the install icon in the address bar of Chrome or Edge.
 
 ## Run it locally
