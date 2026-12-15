@@ -12,7 +12,7 @@ export const CSP_DIRECTIVES = [
   "default-src 'self'",
   "script-src 'self' https://accounts.google.com https://accounts.google.com/gsi/client",
   "style-src 'self' 'unsafe-inline' https://accounts.google.com https://accounts.google.com/gsi/style",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: https://lh3.googleusercontent.com https://*.googleusercontent.com https://www.gstatic.com",
   "font-src 'self' data:",
   "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com",
   "frame-src 'self' https://accounts.google.com https://*.firebaseapp.com",

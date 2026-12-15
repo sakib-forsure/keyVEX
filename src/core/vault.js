@@ -101,12 +101,6 @@ import {
   unloadGoogleIdentityServices
 } from "./firebase.js";
 import { getDeviceId, getDeviceSince, describeDevice } from "./device.js";
-import {
-  ENTRY_TYPES, TYPE_PASSWORD, TYPE_API, TYPE_ENV, CREDENTIAL_TYPE_IDS, LIMITS,
-  credentialLabel, entryTypeOf, cleanWebsite, parseExpiry, checkEntryFits, formatBytes
-} from "./entryTypes.js";
-import { cleanFilename } from "./env.js";
-import { findProvider } from "../data/providers.js";
 
 export const FORMAT = SEALED_FORMAT;
 export const MASTER_MAX_FAILS = 5;
@@ -124,6 +118,7 @@ export class VaultError extends Error {
   }
 }
 
+const LIMITS = { service: 80, website: 200, username: 200, password: 1024, notes: 2000 };
 const CATEGORIES = ["Social", "Email", "Banking", "Shopping", "Work", "Entertainment", "Other"];
 const BATCH = 200;
 const DECRYPT_BATCH_SIZE = 25;
@@ -132,154 +127,44 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const clip = (v, n) => String(v ?? "").slice(0, n);
 const normEmail = (e) => String(e || "").trim().toLowerCase();
 
-const safeCategory = (c) => ((c === "Imported" || CATEGORIES.includes(c)) ? c : "Other");
-const txt = (v, n) => clip(v, n).trim();
-const hasNul = (v) => String(v ?? "").includes("\u0000");
-
-/** Type of a record being created/edited. An existing record keeps its type; legacy / unknown input is a password. */
-function resolveType(input, previous) {
-  if (previous) return entryTypeOf(previous);
-  return ENTRY_TYPES.includes(input?.type) ? input.type : TYPE_PASSWORD;
-}
-
-const providerIdOf = (v) => (findProvider(v)?.id || "");
-const rotationOf = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(n, 3650) : 0; };
-
-/**
- * One validated, size-checked record, ready to be sealed. Required fields depend on the type:
- *   password → service + password            api → provider (service) + secret         env → project + file name
- * Error messages are static strings: they never include a user value.
- */
 export function normalizeEntry(input, previous) {
   const now = Date.now();
-  const type = resolveType(input, previous);
   const candidateId = previous?.id || (VALID_ID.test(String(input.id || "")) ? String(input.id) : b64(rand(12)));
   const prevRev = Number(previous?.rev ?? input.rev ?? 0) || 0;
-  const common = {
+  const entry = {
     id: candidateId,
-    type,
-    notes: txt(input.notes ?? input.note, LIMITS.notes),
+    service: clip(input.service ?? input.title ?? input.name, LIMITS.service).trim(),
+    website: clip(input.website ?? input.url, LIMITS.website).trim(),
+    username: clip(input.username ?? input.user ?? input.email, LIMITS.username).trim(),
+    password: clip(input.password ?? input.pass, LIMITS.password),
+    category: (input.category === "Imported" || CATEGORIES.includes(input.category)) ? input.category : "Other",
+    importedBatch: Boolean(input.importedBatch || input.category === "Imported"),
+    notes: clip(input.notes ?? input.note, LIMITS.notes).trim(),
     favorite: !!input.favorite,
     createdAt: Number(previous?.createdAt || input.createdAt) || now,
     updatedAt: Number(input.updatedAt) || now,
     rev: prevRev + 1
   };
-  let entry;
-
-  if (type === TYPE_API) {
-    const service = txt(input.service ?? input.provider ?? input.title, LIMITS.service);
-    const secret = clip(input.secret ?? input.token, LIMITS.secret + 1).trim();
-    if (!service) throw new VaultError("INVALID_ENTRY", "Provider name is required.");
-    if (!secret) throw new VaultError("INVALID_ENTRY", "The secret value is required.");
-    if (secret.length > LIMITS.secret) throw new VaultError("INVALID_ENTRY", `The secret is longer than ${LIMITS.secret.toLocaleString("en-US")} characters.`);
-    const credentialType = CREDENTIAL_TYPE_IDS.includes(input.credentialType) ? input.credentialType : "api_key";
-    const hasExpiry = input.expiresAt !== undefined && input.expiresAt !== null && input.expiresAt !== "" && input.expiresAt !== 0;
-    const expiresAt = parseExpiry(input.expiresAt);
-    if (hasExpiry && !expiresAt) throw new VaultError("INVALID_ENTRY", "The expiration date is not a valid date.");
-    const changed = previous && previous.secret !== secret;
-    entry = {
-      ...common,
-      service,
-      name: txt(input.name ?? input.label, LIMITS.name) || `${service} ${credentialLabel(credentialType)}`,
-      credentialType,
-      secret,
-      project: txt(input.project, LIMITS.project),
-      providerId: providerIdOf(input.providerId),
-      website: cleanWebsite(input.website ?? input.dashboardUrl ?? input.url),
-      docsUrl: cleanWebsite(input.docsUrl, LIMITS.docsUrl),
-      expiresAt,
-      rotationDays: rotationOf(input.rotationDays),
-      rotatedAt: changed ? now : (Number(input.rotatedAt) || Number(previous?.rotatedAt) || 0),
-      category: "Other",
-      importedBatch: false
-    };
-  } else if (type === TYPE_ENV) {
-    const project = txt(input.project ?? input.service, LIMITS.project);
-    const filename = cleanFilename(input.filename ?? input.name, LIMITS.filename);
-    const content = String(input.content ?? "");
-    if (!project) throw new VaultError("INVALID_ENTRY", "Project name is required.");
-    if (!filename) throw new VaultError("INVALID_ENTRY", "File name is required.");
-    if (hasNul(content)) throw new VaultError("INVALID_ENTRY", "That content looks like binary data, not a text .env file.");
-    entry = { ...common, service: project, project, filename, content, category: "Other", importedBatch: false };
-  } else {
-    entry = {
-      ...common,
-      service: txt(input.service ?? input.title ?? input.name, LIMITS.service),
-      website: clip(input.website ?? input.url, LIMITS.website).trim(),
-      username: txt(input.username ?? input.user ?? input.email, LIMITS.username),
-      password: clip(input.password ?? input.pass, LIMITS.password),
-      category: safeCategory(input.category),
-      importedBatch: Boolean(input.importedBatch || input.category === "Imported")
-    };
-    if (!entry.service) throw new VaultError("INVALID_ENTRY", "Service name is required.");
-    if (!entry.password) throw new VaultError("INVALID_ENTRY", "Password is required.");
-  }
-
-  const fit = checkEntryFits(entry);
-  if (!fit.ok) {
-    const what = type === TYPE_ENV ? "environment file" : type === TYPE_API ? "credential" : "record";
-    throw new VaultError(
-      "ENTRY_TOO_LARGE",
-      `This ${what} is ${formatBytes(fit.bytes)}, which is over the ${formatBytes(fit.max)} limit for one encrypted, synced record. Nothing was saved or cut off — ${type === TYPE_ENV ? "split it into smaller files" : "shorten it"} and try again.`,
-      { bytes: fit.bytes, max: fit.max }
-    );
-  }
+  if (!entry.service) throw new VaultError("INVALID_ENTRY", "Service name is required.");
+  if (!entry.password) throw new VaultError("INVALID_ENTRY", "Password is required.");
   return entry;
 }
 
-/** Lenient reader for decrypted records: never throws, upgrades legacy (type-less) records to passwords. */
 function sanitizeLoadedEntry(raw, fallbackId, recordMeta = {}) {
   const now = Date.now();
-  const type = entryTypeOf(raw);
-  const common = {
+  return {
     id: String(fallbackId || raw?.id || b64(rand(12))),
-    type,
-    notes: txt(raw?.notes || raw?.note || "", LIMITS.notes),
+    service: clip(raw?.service || raw?.title || raw?.name || "Saved Password", LIMITS.service).trim() || "Saved Password",
+    website: clip(raw?.website || raw?.url || "", LIMITS.website).trim(),
+    username: clip(raw?.username || raw?.user || raw?.email || "", LIMITS.username).trim(),
+    password: clip(raw?.password || raw?.pass || "", LIMITS.password),
+    category: (raw?.category === "Imported" || CATEGORIES.includes(raw?.category)) ? raw.category : "Other",
+    importedBatch: Boolean(raw?.importedBatch || raw?.category === "Imported"),
+    notes: clip(raw?.notes || raw?.note || "", LIMITS.notes).trim(),
     favorite: !!raw?.favorite,
     createdAt: Number(raw?.createdAt) || now,
     updatedAt: Number(raw?.updatedAt || recordMeta?.updatedAt || raw?.createdAt) || now,
     rev: Number(raw?.rev || recordMeta?.rev || 1) || 1
-  };
-  if (type === TYPE_API) {
-    const credentialType = CREDENTIAL_TYPE_IDS.includes(raw?.credentialType) ? raw.credentialType : "api_key";
-    const service = txt(raw?.service || raw?.provider || "", LIMITS.service) || "Saved API key";
-    return {
-      ...common,
-      service,
-      name: txt(raw?.name || "", LIMITS.name) || `${service} ${credentialLabel(credentialType)}`,
-      credentialType,
-      secret: clip(raw?.secret || raw?.token || "", LIMITS.secret),
-      project: txt(raw?.project || "", LIMITS.project),
-      providerId: providerIdOf(raw?.providerId),
-      website: cleanWebsite(raw?.website || raw?.url || ""),
-      docsUrl: cleanWebsite(raw?.docsUrl || "", LIMITS.docsUrl),
-      expiresAt: parseExpiry(raw?.expiresAt),
-      rotationDays: rotationOf(raw?.rotationDays),
-      rotatedAt: Number(raw?.rotatedAt) || 0,
-      category: "Other",
-      importedBatch: false
-    };
-  }
-  if (type === TYPE_ENV) {
-    const project = txt(raw?.project || raw?.service || "", LIMITS.project) || "Untitled project";
-    return {
-      ...common,
-      service: project,
-      project,
-      filename: cleanFilename(raw?.filename || "", LIMITS.filename) || ".env",
-      content: typeof raw?.content === "string" ? raw.content : "",
-      category: "Other",
-      importedBatch: false
-    };
-  }
-  return {
-    ...common,
-    service: txt(raw?.service || raw?.title || raw?.name || "Saved Password", LIMITS.service) || "Saved Password",
-    website: clip(raw?.website || raw?.url || "", LIMITS.website).trim(),
-    username: txt(raw?.username || raw?.user || raw?.email || "", LIMITS.username),
-    password: clip(raw?.password || raw?.pass || "", LIMITS.password),
-    category: safeCategory(raw?.category),
-    importedBatch: Boolean(raw?.importedBatch || raw?.category === "Imported")
   };
 }
 
@@ -290,13 +175,6 @@ function deterministicLegacyId(vaultId, index) {
 }
 
 function dedupeKey(item) {
-  const type = ENTRY_TYPES.includes(item?.type) ? item.type : TYPE_PASSWORD;
-  const lc = (v) => String(v ?? "").trim().toLowerCase();
-  if (type === TYPE_API) {
-    // same provider + label + project + kind + value = the same credential (a different value under the same label is kept)
-    return `api\u0000${lc(item.service ?? item.provider)}\u0000${lc(item.name)}\u0000${lc(item.project)}\u0000${lc(item.credentialType)}\u0000${String(item.secret ?? "")}`;
-  }
-  if (type === TYPE_ENV) return `env\u0000${lc(item.project ?? item.service)}\u0000${lc(item.filename)}`;
   const svc = String(item.service ?? item.title ?? item.name ?? "").trim().toLowerCase();
   const usr = String(item.username ?? item.user ?? item.email ?? "").trim().toLowerCase();
   if (usr) return `${svc}\u0000${usr}`;
@@ -391,8 +269,6 @@ export class Vault {
   skipped = 0;
   migrated = false;
   lastSyncError = null;
-  /** Result of the latest importEntries(): { added, duplicates, rejected: [{code,type,label}] } — labels only, never values. */
-  lastImportReport = null;
   lastSessionNotice = null;
 
   /** @param {import("./api.js").Api} api */
@@ -3782,11 +3658,7 @@ export class Vault {
   }
 
   /* ---------- entries ---------- */
-  /** All records (newest first), or only one type: list("password") | list("api") | list("env"). */
-  list(type) {
-    const all = [...this.#entries.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    return type ? all.filter((e) => entryTypeOf(e) === type) : all;
-  }
+  list() { return [...this.#entries.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); }
   get(id) { return this.#entries.get(id) || null; }
 
   async save(input) {
@@ -3794,11 +3666,6 @@ export class Vault {
     const prev = input.id ? this.#entries.get(input.id) : undefined;
     const prevSnap = input.id ? this.#recordSnapshots.get(input.id) : undefined;
     const entry = normalizeEntry({ ...input, updatedAt: Date.now() }, prev);
-    if (entry.type === TYPE_ENV) {
-      const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
-      const clash = [...this.#entries.values()].some((e) => e.id !== entry.id && entryTypeOf(e) === TYPE_ENV && same(e.project, entry.project) && same(e.filename, entry.filename));
-      if (clash) throw new VaultError("DUPLICATE_ENV", "A file with that name already exists in this project. Open it to edit, or choose another file name.");
-    }
     const sealed = await seal(this.#vk, entry, this.#aad("entry", entry.id));
     const ciphertextHash = await computeCiphertextHash(sealed.iv, sealed.data);
     const fullRec = {
@@ -3962,26 +3829,20 @@ export class Vault {
     const seenKeys = new Set(this.list().map(dedupeKey));
     const seenIds = new Set(this.#entries.keys());
     const fresh = [];
-    const report = { added: 0, duplicates: 0, rejected: [] };
 
     for (const item of items || []) {
       if (!item || typeof item !== "object") continue;
-      if (item.id && seenIds.has(String(item.id))) { report.duplicates++; continue; }
+      if (item.id && seenIds.has(String(item.id))) continue;
       const key = dedupeKey(item);
-      if (seenKeys.has(key)) { report.duplicates++; continue; }
+      if (seenKeys.has(key)) continue;
       try {
         const desiredId = VALID_ID.test(String(item.id || "")) && !seenIds.has(String(item.id)) ? String(item.id) : undefined;
         const normalized = normalizeEntry({ ...item, id: desiredId, ...(options?.forceImportedCategory ? { category: "Imported", importedBatch: true } : {}) });
         fresh.push(normalized);
         seenKeys.add(key);
         seenIds.add(normalized.id);
-      } catch (err) {
-        // never silently drop data: oversize / invalid records are reported (label + reason only — no values)
-        report.rejected.push({ code: err?.code || "INVALID_ENTRY", type: ENTRY_TYPES.includes(item.type) ? item.type : TYPE_PASSWORD, label: String(item.service ?? item.project ?? item.title ?? "").slice(0, 80) });
-      }
+      } catch { /* skip invalid entry missing service or password */ }
     }
-    report.added = fresh.length;
-    this.lastImportReport = report;
 
     await this.#ensureValidFirebaseToken();
     for (let i = 0; i < fresh.length; i += BATCH) {

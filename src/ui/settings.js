@@ -4,7 +4,7 @@ import { logoSvg, themeBg } from "./logo.js";
 const KEY = "keyvex.settings";
 /** One theme, one fixed glass level: full glass (100). There is no slider; nothing can change this value. */
 export const GLASS = 100;
-const DEFAULTS = { autoLockMin: 5, lockOnHide: false, glass: GLASS, sort: "recent", view: "grid", favicons: true, mode: "passwords", apiGroup: "provider" };
+const DEFAULTS = { autoLockMin: 5, lockOnHide: false, glass: GLASS, sort: "recent", view: "grid" };
 
 /** Always full glass, whatever was stored before (older versions had a Solid ↔ Clear slider). */
 export const normalizeGlass = () => GLASS;

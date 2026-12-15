@@ -2619,42 +2619,6 @@ describe("Offline-first — PIN vault, queued changes, auto-sync without duplica
     expect(added.id).toBeTruthy();
   });
 
-  it("API credentials and .env files saved offline are encrypted, queued, and sync once online (no plaintext in the cloud, no duplicates)", async () => {
-    const v = openVault();
-    const acct = await v.signUpAccount({ name: "Dev User", email: "devq@gmail.com", password: "DevSecret!9" });
-    await v.setupPasskey("7392");
-    const ENV = "# prod\nDB_URL='postgres://u:p@h/db'\n\nTOKEN=\"abc 123\"\n";
-
-    setNavigatorOnline(false);
-    emu.setNetworkDown(true);
-    emu.resetCounts();
-    const api = await v.save({ type: "api", service: "GitHub", providerId: "github", name: "CI token", credentialType: "pat", secret: "ghp_OFFLINEsecret1234567890", project: "KeyVEX" });
-    const env = await v.save({ type: "env", project: "KeyVEX", filename: ".env.production", content: ENV });
-    await v.save({ ...api, notes: "rotated" });
-    expect(emu.requestCounts.firestoreWrites).toBe(0);
-    expect(v.syncStatus).toBe("pending");
-    expect(v.list("api")).toHaveLength(1);
-    expect(v.list("env")).toHaveLength(1);
-
-    setNavigatorOnline(true);
-    emu.setNetworkDown(false);
-    const r = await v.syncPending();
-    expect(r.remaining).toBe(0);
-    expect(countRemoteEntries(acct.uid)).toBe(2);
-    await v.sync();
-    expect(countRemoteEntries(acct.uid)).toBe(2);
-
-    const cloud = JSON.stringify([...emu.getFirestoreUser(acct.uid).entries.values()]);
-    for (const secret of ["ghp_OFFLINEsecret1234567890", "postgres://u:p@h/db", "abc 123", "CI token", ".env.production", "GitHub", "KeyVEX"]) expect(cloud).not.toContain(secret);
-
-    const v2 = openVault();
-    await v2.signInAccount({ email: "devq@gmail.com", password: "DevSecret!9" });
-    await v2.unlockWithPasskey("7392");
-    const a2 = v2.list("api")[0];
-    expect(a2).toMatchObject({ type: "api", service: "GitHub", credentialType: "pat", secret: "ghp_OFFLINEsecret1234567890", project: "KeyVEX", notes: "rotated" });
-    expect(v2.get(env.id).content).toBe(ENV);
-  });
-
   it("concurrent flush / sync calls never double-send or lose queued changes", async () => {
     const v = openVault();
     const acct = await v.signUpAccount({ name: "Race", email: "race@gmail.com", password: "RaceSecret!9" });

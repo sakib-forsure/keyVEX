@@ -1,9 +1,4 @@
 // Offline brand marks (inline SVG glyphs) and the service presets. Reused from the original KeyVEX file.
-// Logo resolution order (see resolveBrand): 1) the offline brand marks below, 2) the provider-specific marks for
-// developer platforms (provider-logos.js), then — in the UI only — 3) the site's own favicon and 4) an initial.
-import { PROVIDER_LOGOS } from "../data/provider-logos.js";
-import { findProvider } from "../data/providers.js";
-
 export const SERVICES = [
   { name:"Facebook",    web:"www.facebook.com",    cat:"Social" },
   { name:"Google",      web:"accounts.google.com", cat:"Email" },
@@ -19,7 +14,6 @@ export const SERVICES = [
   { name:"Discord",     web:"discord.com",         cat:"Social" },
   { name:"TikTok",      web:"www.tiktok.com",      cat:"Social" },
   { name:"GitHub",      web:"github.com",          cat:"Work" },
-  { name:"ChatGPT",     web:"chatgpt.com",         cat:"Other" },
   { name:"Amazon",      web:"www.amazon.com",      cat:"Shopping" },
   { name:"Apple",       web:"appleid.apple.com",   cat:"Other" },
   { name:"Microsoft",   web:"account.microsoft.com", cat:"Work" },
@@ -61,24 +55,3 @@ export const BRANDS = {
   "proton vpn":[ "#8B7CFF","P" ], "proton":[ "#8B7CFF","P" ], "dribbble":[ "#EA4C89","Dr" ],
   "paypal":[ "#4CC2F0","P" ]
 };
-
-const brandKey = (v) => String(v || "").trim().toLowerCase();
-
-/**
- * Offline logo for a name, or null. Never touches the network.
- *   1. existing offline brand glyph (BRAND_SVG)
- *   2. provider-specific predefined logo — looked up by explicit provider id, then by name / alias.
- *      "ChatGPT" (a login) and "OpenAI" (API credentials) share the OpenAI mark but remain separate entries.
- * @param {string} name        service / provider name as typed or stored
- * @param {string} [providerId] template id stored on an API record
- * @returns {{bg:string, svg:string}|null}
- */
-export function resolveBrand(name, providerId) {
-  const key = brandKey(name);
-  if (BRAND_SVG[key]) return BRAND_SVG[key];
-  const tpl = (providerId && findProvider(providerId)) || findProvider(key);
-  const logoKey = tpl?.logo || (key === "chatgpt" ? "openai" : PROVIDER_LOGOS[key] ? key : null);
-  if (logoKey && BRAND_SVG[logoKey]) return BRAND_SVG[logoKey];
-  if (logoKey && PROVIDER_LOGOS[logoKey]) return PROVIDER_LOGOS[logoKey];
-  return null;
-}
