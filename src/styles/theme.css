@@ -215,16 +215,14 @@ input[type="range"]::-webkit-slider-thumb { background: #fff; }
   body[data-screen="vault"] { overflow: hidden; }
   .screen.vault { height: 100dvh; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
   .sidebar { position: relative; top: auto; height: 100%; max-height: none; }
-  /* One scroll area for the whole content column: the mouse wheel works anywhere
-     over it (header, stats, titles, groups) — no nested per-group scrollers.
-     Room around the cards so their shadows are never clipped into a visible box. */
-  .content { height: auto; min-height: 0; max-height: none; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.35) transparent; margin: -26px -26px -26px -26px; padding: 26px; align-self: stretch; }
-  .content::-webkit-scrollbar { width: 8px; }
-  .content::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.3); border-radius: 9px; }
-  .content > * { flex: none; }
-  .entries, .groups, .empty-wrap { overflow: visible; }
+  /* room around the cards so their shadows are never clipped into a visible box */
+  .content { height: auto; min-height: 0; max-height: none; overflow: hidden; margin: -26px -26px -26px -26px; padding: 26px; align-self: stretch; }
+  .content > .topbar, .content > .stats, .content > .section-head { flex: none; }
+  .entries, .empty-wrap { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.35) transparent; align-content: start; padding: 18px 26px 26px; margin: -18px -26px 0; }
   .entries:empty { display: none; }
   .empty-wrap { display: flex; flex-direction: column; }
+  .entries::-webkit-scrollbar { width: 8px; }
+  .entries::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.3); border-radius: 9px; }
 }
 
 /* ---------- motion ---------- */
@@ -267,3 +265,37 @@ input[type="range"]::-webkit-slider-thumb { background: #fff; }
 /* text that sits straight on the page (not on a glass panel) gets a soft halo so it stays readable at every tone */
 .section-title, .head-l .muted, .screen > .lede, .screen > .perks, .auth-switch, .auth-switch p, .brand .slogan { text-shadow: 0 1px 10px rgb(2 8 44 / 0.5); }
 .group-label { color: var(--muted) !important; }
+
+/* ---------- grouped lists: one scroller, no nested blur (scroll + performance fix) ---------- */
+/* Groups hold their rows inline; the list itself is the only scroll area on desktop. */
+.groups .entries, .groups .group-body {
+  flex: none; min-height: 0; overflow: visible; margin: 0; padding: 4px 4px 6px; align-content: start;
+}
+/* Backdrop blur on every group AND every row (hundreds of nested blurred layers) made scrolling janky.
+   The group card keeps its glass look via tint/border/shadow only; blur stays on the fixed chrome (sidebar, dock, sheets). */
+.groups .group, .groups .entry, .groups .entry.glass, .groups .group.glass {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.groups .group { background: linear-gradient(155deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.03) 60%), rgb(var(--g-tint) / 0.55); }
+.groups .entry { background: linear-gradient(135deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.03)), rgb(var(--tint-dark) / 0.30); box-shadow: none; }
+.groups .entry:hover { background: linear-gradient(135deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.06)), rgb(var(--tint-dark) / 0.36); }
+/* Skip layout/paint work for groups that are off-screen */
+.groups .group { content-visibility: auto; contain-intrinsic-size: auto 220px; }
+.groups { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+@media (min-width: 960px) {
+  .groups {
+    flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start;
+    scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.35) transparent;
+    padding: 18px 26px 26px; margin: -18px -26px 0; scroll-behavior: auto;
+  }
+  .groups::-webkit-scrollbar { width: 8px; }
+  .groups::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.3); border-radius: 9px; }
+  .groups:empty, .groups[hidden] { display: none; }
+}
+@media (max-width: 959px) {
+  .groups { overflow: visible; }            /* phones/tablets: the page itself scrolls */
+  .groups .group { content-visibility: auto; }
+}
+/* Cheaper background on low-end devices / reduced motion */
+@media (prefers-reduced-motion: reduce) { .blob, .capsule { animation: none !important; } }

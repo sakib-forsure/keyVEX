@@ -39,6 +39,7 @@ describe("Passwords | API Keys UI", () => {
   afterAll(async () => { await srv.close(); });
 
   it("Passwords: groups by service, shows account counts, sorts by count then A–Z", () => {
+    expect(root.textContent).not.toMatch(/false|undefined|null/);   // no stray falsy values rendered in the toolbar
     expect(groupNames()).toEqual(["Gmail", "GitHub", "Apple", "Zed"]);
     expect(groupCounts()).toEqual(["3", "2", "1", "1"]);
     expect(root.querySelectorAll(".group")[0].querySelectorAll(".entry")).toHaveLength(3);
@@ -66,6 +67,7 @@ describe("Passwords | API Keys UI", () => {
 
   it("API Keys: switches section; credentials group by provider (counts) and by project; reminders show", async () => {
     [...document.querySelectorAll(".side-nav .nav-item")].find((n) => n.textContent.startsWith("API Keys")).click();
+    expect(root.textContent).not.toMatch(/false|undefined|null/);
     expect(groupNames()).toEqual(["GitHub", "Cloudflare"]);
     expect(groupCounts()).toEqual(["2", "1"]);
     expect(document.querySelector(".badge.bad")?.textContent).toMatch(/Expired 2 days ago/);

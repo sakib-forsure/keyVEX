@@ -121,7 +121,6 @@ export function vaultScreen(ctx, props = {}) {
   };
 
   const allGroupIds = () => [...list.querySelectorAll("[data-group]")].map((n) => n.getAttribute("data-group"));
-  // Native replaceChildren stringifies false/null into visible "false" text — filter first.
   const drawTools = () => tools.replaceChildren(...[
     st.mode === "passwords" && h("button", {
       type: "button",
