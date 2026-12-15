@@ -215,14 +215,16 @@ input[type="range"]::-webkit-slider-thumb { background: #fff; }
   body[data-screen="vault"] { overflow: hidden; }
   .screen.vault { height: 100dvh; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
   .sidebar { position: relative; top: auto; height: 100%; max-height: none; }
-  /* room around the cards so their shadows are never clipped into a visible box */
-  .content { height: auto; min-height: 0; max-height: none; overflow: hidden; margin: -26px -26px -26px -26px; padding: 26px; align-self: stretch; }
-  .content > .topbar, .content > .stats, .content > .section-head { flex: none; }
-  .entries, .empty-wrap { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.35) transparent; align-content: start; padding: 18px 26px 26px; margin: -18px -26px 0; }
+  /* One scroll area for the whole content column: the mouse wheel works anywhere
+     over it (header, stats, titles, groups) — no nested per-group scrollers.
+     Room around the cards so their shadows are never clipped into a visible box. */
+  .content { height: auto; min-height: 0; max-height: none; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.35) transparent; margin: -26px -26px -26px -26px; padding: 26px; align-self: stretch; }
+  .content::-webkit-scrollbar { width: 8px; }
+  .content::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.3); border-radius: 9px; }
+  .content > * { flex: none; }
+  .entries, .groups, .empty-wrap { overflow: visible; }
   .entries:empty { display: none; }
   .empty-wrap { display: flex; flex-direction: column; }
-  .entries::-webkit-scrollbar { width: 8px; }
-  .entries::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.3); border-radius: 9px; }
 }
 
 /* ---------- motion ---------- */

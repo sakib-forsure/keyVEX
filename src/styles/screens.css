@@ -112,9 +112,10 @@ button.tile:active { transform: scale(0.98); }
 .cat { flex: none; min-height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--line); background: rgba(255, 255, 255, 0.08); font-weight: 600; font-size: 14px; transition: background 0.25s, color 0.25s; }
 .cat.on { background: #fff; color: var(--on-light); border-color: var(--text); }
 
-.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; flex-wrap: wrap; }
-.head-l { display: flex; align-items: baseline; gap: 12px; }
-.view-tools { display: flex; gap: 8px; align-items: center; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 2px; flex-wrap: wrap; min-width: 0; }
+.head-l { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.view-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; min-width: 0; }
+.view-tools .btn.slim { white-space: nowrap; }
 .seg.mini { padding: 3px; gap: 2px; }
 .seg.mini button { min-height: 32px; padding: 0 12px; font-size: 13px; display: inline-grid; place-items: center; }
 .seg.mini.icons button { width: 36px; padding: 0; }
@@ -319,3 +320,26 @@ button.tile:active { transform: scale(0.98); }
 .empty-note { display: grid; gap: 10px; justify-items: start; }
 @media (min-width: 960px) { .mode-switch.m-only { display: none; } }
 @media (max-width: 520px) { .env-tools { align-items: stretch; } .group-head .count-badge { font-size: 12px; } }
+
+/* Clean mobile vault: compact stats, no redundant controls, nothing wider than the screen.
+   The password-generator promo is password-only — it only adds clutter in API Keys mode. */
+.content:has(> .stats[data-mode="api"]) > .promo { display: none; }
+@media (max-width: 639px) {
+  .screen.vault { gap: 12px; padding-inline: 16px; }
+  .content { gap: 12px; }
+  .layout-seg { display: none; }
+  .stats { gap: 8px; }
+  .tile { padding: 10px 12px; border-radius: 18px; column-gap: 9px; }
+  .tile-ico { width: 34px; height: 34px; border-radius: 11px; }
+  .tile-val { font-size: 20px; }
+  .tile-label { font-size: 11.5px; line-height: 1.25; }
+  .promo { padding: 8px 14px 8px 8px; gap: 10px; }
+  .promo-ico { width: 38px; height: 38px; }
+  .cats { margin-inline: -16px; padding-inline: 16px; }
+  .cat { min-height: 34px; padding: 0 13px; font-size: 13px; }
+  .section-title { font-size: 18px; }
+  .view-tools .btn.slim { min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .seg.mini button { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
+  .search-pill { min-height: 50px; padding: 0 16px; }
+  .empty { min-height: 280px; padding: 36px 20px; }
+}

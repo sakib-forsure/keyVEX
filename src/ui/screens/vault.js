@@ -121,7 +121,8 @@ export function vaultScreen(ctx, props = {}) {
   };
 
   const allGroupIds = () => [...list.querySelectorAll("[data-group]")].map((n) => n.getAttribute("data-group"));
-  const drawTools = () => tools.replaceChildren(
+  // Native replaceChildren stringifies false/null into visible "false" text — filter first.
+  const drawTools = () => tools.replaceChildren(...[
     st.mode === "passwords" && h("button", {
       type: "button",
       class: "btn glass slim" + (st.bulkMode ? " on" : ""),
@@ -139,11 +140,11 @@ export function vaultScreen(ctx, props = {}) {
       const anyOpen = ids.some((id) => !st.collapsed.has(id));
       ids.forEach((id) => (anyOpen ? st.collapsed.add(id) : st.collapsed.delete(id)));
       render();
-    } }, "Collapse / expand"),
+    } }, "Collapse"),
     h("div", { class: "seg mini", role: "radiogroup", "aria-label": "Sort" }, [["recent", "Recent"], ["az", "A–Z"]].map(([k, l]) =>
       h("button", { type: "button", role: "radio", class: st.sort === k ? "on" : "", "aria-checked": String(st.sort === k), onclick: () => setPref("sort", k) }, l))),
-    h("div", { class: "seg mini icons", role: "radiogroup", "aria-label": "Layout" }, [["grid", "Grid view", "grid"], ["list", "List view", "list"]].map(([k, l, i]) =>
-      h("button", { type: "button", role: "radio", class: st.view === k ? "on" : "", "aria-checked": String(st.view === k), "aria-label": l, title: l, onclick: () => setPref("view", k) }, icon(i, 16)))));
+    h("div", { class: "seg mini icons layout-seg", role: "radiogroup", "aria-label": "Layout" }, [["grid", "Grid view", "grid"], ["list", "List view", "list"]].map(([k, l, i]) =>
+      h("button", { type: "button", role: "radio", class: st.view === k ? "on" : "", "aria-checked": String(st.view === k), "aria-label": l, title: l, onclick: () => setPref("view", k) }, icon(i, 16))))].filter(Boolean));
 
   const list = h("div", { class: "groups" });
   const modeSwitch = h("div", { class: "seg mode-switch m-only", role: "tablist", "aria-label": "Vault section" });
@@ -319,6 +320,7 @@ export function vaultScreen(ctx, props = {}) {
     }
 
     // ---- stats
+    stats.dataset.mode = st.mode;
     if (!isApi) {
       const a = auditEntries(passwords);
       const flagged = new Set([...a.weak, ...a.reused, ...a.old].map((e) => e.id)).size;
