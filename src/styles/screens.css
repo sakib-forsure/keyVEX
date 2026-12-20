@@ -264,3 +264,17 @@ button.tile:active { transform: scale(0.98); }
 .grid-gap, .master-set { display: grid; gap: 12px; }
 
 .setting .sub, .choice .sub { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* Desktop auth: balanced centered card, mobile unchanged */
+@media (min-width: 960px) {
+  .screen.center.auth { max-width: 520px; padding: 40px 24px; gap: 20px; }
+  .screen.auth .brand.xl { font-size: 44px; gap: 10px; }
+  .screen.auth .brand.xl .logo-mark { width: 1.45em; height: 1.45em; }
+  .screen.auth .brand.xl .slogan { font-size: 13.5px; }
+  .screen.auth .auth-card { max-width: 440px; padding: 34px 36px 30px; border-radius: 32px; }
+  .screen.auth .auth-card form { gap: 16px; }
+  .screen.auth .flow-title { font-size: 23px; }
+  .screen.auth .flow-sub { max-width: 38ch; }
+  .screen.auth .auth-switch { max-width: 440px; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 14px; }
+  .screen.auth .auth-switch .btn { width: auto; padding-inline: 22px; }
+}
