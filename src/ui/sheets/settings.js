@@ -349,123 +349,6 @@ export function openSettings(ctx, onChange) {
     load();
   };
 
-  // PART 4, F5, B13: App-level lock (UI only) with Passkey step-up, auto-clearing copySecret, local QR code, and 8 backup codes
-  const manageTotp = () => {
-    if (acct?.totpEnabled) {
-      const curPasskey = pinField({
-        label: "Enter your Passkey",
-        name: "disable-totp-passkey",
-        length: acctPinLen,
-        autofocus: true
-      });
-      formSheet({
-        title: "Disable App-level lock (UI only)?",
-        action: "Disable Authenticator",
-        danger: true,
-        text: "Confirm your current Passkey to disable the app-level Authenticator prompt.",
-        nodes: [curPasskey.root],
-        run: async (sh) => {
-          if (!curPasskey.input.value) throw new Error("Enter your Passkey to continue.");
-          await vault.disableTotp(curPasskey.input.value);
-          sh.close();
-          closeAllSheets();
-          toast("App-level lock (UI only) disabled");
-        }
-      });
-      return;
-    }
-
-    const secret = generateTotpSecret(20);
-    const otpUri = getTotpUri(acct?.email || "user@keyvex", secret, "KeyVEX");
-    const qrSvgMarkup = generateQrSvg(otpUri);
-    const qrWrap = h("div", {
-      class: "qr-box glass",
-      style: { width: "176px", height: "176px", padding: "10px", borderRadius: "18px", margin: "4px auto", background: "#fff" },
-      html: qrSvgMarkup
-    });
-
-    const curPasskey = pinField({
-      label: "Enter your Passkey",
-      name: "enable-totp-passkey",
-      length: acctPinLen,
-      autofocus: true
-    });
-    const codeIn = pinField({ label: "6-Digit Authenticator Code", name: "totp-verify", length: 6, placeholder: "000000" });
-    const copySecretBtn = h("button", {
-      class: "btn glass",
-      type: "button",
-      onclick: () => {
-        copySecret(secret, "Secret key copied", 25_000);
-      }
-    }, icon("copy", 16), " Copy Secret Key");
-
-    formSheet({
-      title: "Set up App-level lock (UI only)",
-      action: "Verify & Enable Authenticator",
-      text: "Scan the QR code or enter the secret key in Google Authenticator, Microsoft Authenticator, or 1Password, then confirm your Passkey and the 6-digit code below.",
-      nodes: [
-        notice("info", "App-level lock (UI only): prompts for a 6-digit TOTP code after sign-in and syncs inside your encrypted vault metadata."),
-        qrWrap,
-        h("div", {
-          class: "code-block glass",
-          style: {
-            padding: "12px",
-            fontFamily: "monospace",
-            fontSize: "1.05rem",
-            letterSpacing: "2px",
-            textAlign: "center",
-            wordBreak: "break-all",
-            margin: "4px 0"
-          }
-        }, secret),
-        copySecretBtn,
-        curPasskey.root,
-        codeIn.root
-      ],
-      run: async (sh) => {
-        if (!curPasskey.input.value) throw new Error("Enter your current Passkey to continue.");
-        const valid = await verifyTotpCode(secret, codeIn.input.value, 1, { checkReplay: false });
-        if (!valid) throw new Error("Invalid authenticator code. Check the time on your device and try again.");
-        const res = await vault.enableTotp(curPasskey.input.value, secret);
-        sh.close();
-        if (res?.backupCodes?.length) {
-          showTotpBackupCodesSheet(res.backupCodes);
-        } else {
-          toast("App-level lock (UI only) enabled!");
-        }
-      }
-    });
-  };
-
-  function showTotpBackupCodesSheet(codes = []) {
-    const codesText = codes.join("\n");
-    const sheet = openSheet({
-      title: "Save your backup codes",
-      content: [
-        notice("info", "Save these 8 one-time backup codes in a safe place. Each code can be used once if you lose your phone."),
-        h("pre", {
-          class: "code-block glass mono",
-          style: { padding: "14px", borderRadius: "16px", textAlign: "center", fontSize: "15px", lineHeight: "1.6", margin: "8px 0" }
-        }, codesText),
-        h("div", { class: "row-btns" },
-          h("button", {
-            class: "btn glass",
-            type: "button",
-            onclick: () => copySecret(codesText, "Backup codes copied", 25_000)
-          }, icon("copy", 16), "Copy codes"),
-          h("button", {
-            class: "btn primary",
-            type: "button",
-            onclick: () => {
-              sheet.close();
-              toast("App-level lock (UI only) enabled!");
-            }
-          }, "I saved these codes")
-        )
-      ]
-    });
-  }
-
   // PART 4: Export backup requires current Passkey first
   const exportBackup = () => {
     const curPasskey = pinField({
@@ -759,7 +642,6 @@ export function openSettings(ctx, onChange) {
       row("key", "Change Passkey", "4-digit or 6-digit PIN for opening your vault", changePasskey),
       isTwoLayer && !isGoogleAccount && row("shield", "Change Account Password", "Update your Email & Password login credential", changeAccountPassword),
       !isTwoLayer && row("shield", "Change Master Password", "Guards every important action · needs both credentials", changeMaster),
-      isTwoLayer && row("shield", "App-level lock (UI only)", acct?.totpEnabled ? "Enabled · Prompts for 6-digit Authenticator code after sign-in" : "Disabled · Add an app-level Authenticator code check on sign-in", manageTotp),
       row("users", "Where you’re logged in", "See your devices and log out any of them", manageSessions),
       h("div", { class: "group-label" }, "Backup"),
       row("download", "Backup & Export", "Save an encrypted copy of your vault", exportBackup),
