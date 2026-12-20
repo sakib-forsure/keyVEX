@@ -118,7 +118,7 @@ export class VaultError extends Error {
   }
 }
 
-const LIMITS = { service: 80, website: 200, username: 200, password: 1024, notes: 2000 };
+const LIMITS = { service: 80, website: 200, username: 200, password: 1024, notes: 2000, icon: 90000 };
 const CATEGORIES = ["Social", "Email", "Banking", "Shopping", "Work", "Entertainment", "Other"];
 const BATCH = 200;
 const DECRYPT_BATCH_SIZE = 25;
@@ -140,6 +140,8 @@ export function normalizeEntry(input, previous) {
     category: (input.category === "Imported" || CATEGORIES.includes(input.category)) ? input.category : "Other",
     importedBatch: Boolean(input.importedBatch || input.category === "Imported"),
     notes: clip(input.notes ?? input.note, LIMITS.notes).trim(),
+    kind: input.kind === "api" ? "api" : "password",
+    icon: /^data:image\//.test(String(input.icon || "")) ? clip(input.icon, LIMITS.icon) : "",
     favorite: !!input.favorite,
     createdAt: Number(previous?.createdAt || input.createdAt) || now,
     updatedAt: Number(input.updatedAt) || now,
@@ -161,6 +163,8 @@ function sanitizeLoadedEntry(raw, fallbackId, recordMeta = {}) {
     category: (raw?.category === "Imported" || CATEGORIES.includes(raw?.category)) ? raw.category : "Other",
     importedBatch: Boolean(raw?.importedBatch || raw?.category === "Imported"),
     notes: clip(raw?.notes || raw?.note || "", LIMITS.notes).trim(),
+    kind: raw?.kind === "api" ? "api" : "password",
+    icon: /^data:image\//.test(String(raw?.icon || "")) ? clip(raw.icon, LIMITS.icon) : "",
     favorite: !!raw?.favorite,
     createdAt: Number(raw?.createdAt) || now,
     updatedAt: Number(raw?.updatedAt || recordMeta?.updatedAt || raw?.createdAt) || now,

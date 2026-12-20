@@ -265,3 +265,14 @@ input[type="range"]::-webkit-slider-thumb { background: #fff; }
 /* text that sits straight on the page (not on a glass panel) gets a soft halo so it stays readable at every tone */
 .section-title, .head-l .muted, .screen > .lede, .screen > .perks, .auth-switch, .auth-switch p, .brand .slogan { text-shadow: 0 1px 10px rgb(2 8 44 / 0.5); }
 .group-label { color: var(--muted) !important; }
+
+/* Speed pass: lighter blur + shorter animations, same identity */
+:root { --g-blur: calc(1px + var(--gl) * 10px); }
+.blob { filter: blur(40px); animation-duration: 40s; }
+.entries.enter .entry { animation-duration: .22s; animation-delay: calc(min(var(--i), 8) * 14ms); }
+.rise, .dock { animation-duration: .22s; }
+.sheet { animation-duration: .3s; }
+.avatar.has-img { overflow: hidden; padding: 0; }
+.avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.service-row { align-items: center; }
+@media (prefers-reduced-motion: reduce) { .blob { animation: none; } }

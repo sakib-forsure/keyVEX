@@ -45,25 +45,36 @@ function showNewVersionBanner() {
     "aria-live": "polite",
     style: {
       position: "fixed",
-      bottom: "24px",
+      bottom: "calc(24px + env(safe-area-inset-bottom, 0px))",
       left: "50%",
       transform: "translateX(-50%)",
       zIndex: "90",
       display: "flex",
       alignItems: "center",
-      gap: "12px",
-      padding: "10px 18px",
+      gap: "16px",
+      maxWidth: "calc(100vw - 32px)",
+      boxSizing: "border-box",
+      padding: "10px 10px 10px 24px",
       borderRadius: "999px",
       fontWeight: "650",
-      fontSize: "14px"
+      fontSize: "14px",
+      lineHeight: "1.35",
+      whiteSpace: "nowrap"
     }
   },
-    h("span", null, "New version available"),
+    h("span", { style: { paddingBlock: "6px" } }, "New version available"),
     h("button", {
       class: "btn primary slim",
       type: "button",
+      style: {
+        minHeight: "44px",
+        padding: "0 24px",
+        borderRadius: "999px",
+        flex: "none",
+        whiteSpace: "nowrap"
+      },
       onclick: () => location.reload()
-    }, "New version — Reload")
+    }, "Reload")
   );
   document.body?.append(banner);
 }

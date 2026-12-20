@@ -132,6 +132,7 @@ export function vaultScreen(ctx, props = {}) {
   const refresh = () => render();
   const open = (id) => openDetail(ctx, id, refresh);
   const add = () => openPicker(ctx, refresh);
+  const addApi = () => openPicker(ctx, refresh, "api");
   const security = () => openSecurityCheck(ctx, refresh);
   const settings = () => openSettings(ctx, refresh);
   const generator = () => openGenerator({ vault });
@@ -181,19 +182,19 @@ export function vaultScreen(ctx, props = {}) {
           open(e.id);
         }
       },
-        avatar(e.service),
+        avatar(e.service, "md", e.icon),
         h("span", { class: "meta" },
           h("span", { class: "name" },
             e.service || "Saved Password",
             e.favorite && h("span", { class: "fav", title: "Favorite" }, icon("star", 13))
           ),
-          h("span", { class: "sub" }, e.username || e.website || "No username"))
+          h("span", { class: "sub" }, e.kind === "api" ? "API key" : e.username || e.website || "No username"))
       ),
       h("span", { class: "row-actions" },
         h("button", { class: "icon-btn fav-btn" + (e.favorite ? " on" : ""), type: "button", "aria-label": e.favorite ? `Remove ${e.service} from favorites` : `Add ${e.service} to favorites`, "aria-pressed": String(!!e.favorite), title: "Favorite",
           onclick: async (ev) => { ev.stopPropagation(); await vault.save({ ...e, favorite: !e.favorite }); render(); } }, icon(e.favorite ? "star" : "starOutline", 18)),
-        copyBtn("user", `Copy username for ${e.service}`, e.username, "Username copied"),
-        copyBtn("key", `Copy password for ${e.service}`, e.password, "Password copied", true)
+        e.kind !== "api" && copyBtn("user", `Copy username for ${e.service}`, e.username, "Username copied"),
+        copyBtn("key", e.kind === "api" ? `Copy API key for ${e.service}` : `Copy password for ${e.service}`, e.password, e.kind === "api" ? "API key copied" : "Password copied", true)
       )
     );
   };
@@ -319,6 +320,7 @@ export function vaultScreen(ctx, props = {}) {
     h("aside", { class: "sidebar glass" },
       brand({ size: "sm", slogan: false }),
       h("button", { class: "btn primary add-btn", type: "button", onclick: add }, icon("plus", 18), "Add password"),
+      h("button", { class: "btn glass add-btn", type: "button", onclick: addApi }, icon("key", 18), "Add API key"),
       sideNav,
       h("div", { class: "side-foot" },
         sideLink("refresh", "Sync vault", syncNow),
@@ -331,6 +333,7 @@ export function vaultScreen(ctx, props = {}) {
         h("div", { class: "mobile-brand" }, brand({ size: "sm", slogan: false })),
         h("div", { class: "search-pill glass" }, icon("search", 20), search, h("kbd", { class: "kbd", "aria-hidden": "true" }, "/")),
         h("button", { class: "btn glass slim top-gen", type: "button", onclick: generator }, icon("wand", 18), "Generator"),
+        h("button", { class: "btn glass slim top-add", type: "button", onclick: addApi }, icon("key", 18), "API key"),
         h("button", { class: "btn primary slim top-add", type: "button", onclick: add }, icon("plus", 18), "Add"),
         h("button", { class: "round glass m-only", type: "button", "aria-label": "Sync vault", title: "Sync vault", onclick: syncNow }, icon("refresh", 20)),
         h("button", { class: "round glass m-only", type: "button", "aria-label": "Settings", onclick: settings }, icon("gear", 20)),
