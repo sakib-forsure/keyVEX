@@ -11,6 +11,8 @@ import { openGenerator } from "../sheets/generator.js";
 import { openSecurityCheck } from "../sheets/audit.js";
 import { openSettings } from "../sheets/settings.js";
 import { openShortcuts } from "../sheets/shortcuts.js";
+import { openTrash } from "../sheets/trash.js";
+import { confirmSheet } from "../components/sheet.js";
 import { getSettings, setSetting } from "../settings.js";
 import { auditEntries } from "../../core/audit.js";
 import { errText, logAuthError } from "../errors.js";
@@ -65,50 +67,21 @@ export function vaultScreen(ctx, props = {}) {
   const setPref = (k, v) => { st[k] = v; setSetting(k, v); render(); };
   const tools = h("div", { class: "view-tools" });
 
-  const openBulkDeleteSheet = () => {
+  const openBulkDeleteSheet = async () => {
     const ids = [...st.selectedIds];
     if (!ids.length) return toast("Select at least one password first.");
-    const acctPinLen = vault.account?.pinLength || vault.account?.meta?.pinLength || 6;
-    const pk = pinField({
-      label: "Enter your Passkey",
-      name: "bulk-delete-passkey",
-      length: acctPinLen,
-      autofocus: true
+    const ok = await confirmSheet({
+      title: "Delete selected passwords?",
+      text: `Move ${ids.length} selected password${ids.length === 1 ? "" : "s"} to Recycle Bin? They stay there for 30 days, then they are permanently deleted.`,
+      yes: "Delete",
+      danger: true
     });
-    const msg = h("div", { class: "flow-msg", "aria-live": "polite" });
-    const delBtn = h("button", { class: "btn danger", type: "submit" }, `Delete ${ids.length} password${ids.length === 1 ? "" : "s"}`);
-    const form = h("form", {
-      novalidate: true,
-      onsubmit: async (ev) => {
-        ev.preventDefault();
-        msg.replaceChildren();
-        if (!pk.input.value) {
-          msg.replaceChildren(notice("err", "Enter your current Passkey to delete selected items."));
-          pk.input.focus();
-          return;
-        }
-        setBusy(delBtn, true, "Deleting…");
-        try {
-          const res = await vault.removeMany(pk.input.value, ids);
-          st.selectedIds.clear();
-          st.bulkMode = false;
-          sheet.close();
-          render();
-          toast(`Deleted ${res.removedCount} password${res.removedCount === 1 ? "" : "s"}`);
-        } catch (err) {
-          logAuthError("bulkDelete", err);
-          msg.replaceChildren(notice("err", errText(err)));
-        } finally {
-          setBusy(delBtn, false);
-        }
-      }
-    },
-      h("p", { class: "muted" }, `Confirm your Passkey to permanently delete ${ids.length} selected password${ids.length === 1 ? "" : "s"}.`),
-      pk.root,
-      msg,
-      delBtn
-    );
-    const sheet = openSheet({ title: "Delete selected passwords?", content: form });
+    if (!ok) return;
+    const res = await vault.removeMany(ids);
+    st.selectedIds.clear();
+    st.bulkMode = false;
+    render();
+    toast(`Moved ${res.removedCount} to Recycle Bin`);
   };
 
   const drawTools = () => tools.replaceChildren(
@@ -327,6 +300,7 @@ export function vaultScreen(ctx, props = {}) {
         sideLink("shield", "Security check", security),
         sideLink("wand", "Password generator", generator),
         sideLink("keyboard", "Keyboard shortcuts", openShortcuts),
+        sideLink("trash", "Recycle Bin", () => openTrash(ctx, refresh)),
         sideLink("gear", "Settings", settings))),
     h("div", { class: "content" },
       h("header", { class: "topbar" },
@@ -369,6 +343,7 @@ export function vaultScreen(ctx, props = {}) {
   });
 
   render();
+  vault.purgeExpiredTrash?.().then((n) => { if (n) render(); }).catch(() => {});
   if (props.skipped) setTimeout(() => toast(`${props.skipped} item(s) couldn’t be decrypted and were skipped.`), 600);
   return root;
 }

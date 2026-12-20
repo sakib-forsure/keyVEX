@@ -17,64 +17,18 @@ export function safeUrl(site) {
   } catch { return null; }
 }
 
-/**
- * PART 4 & B12: Deleting a saved password prompts for the user's current Passkey inside the confirmation sheet,
- * passes it to `vault.remove(passkey, id)`, and states "removed from all your devices" (B12).
- */
-export function openDeleteEntrySheet(ctx, entry, onDeleted) {
-  const { vault } = ctx;
-  const acct = vault.account;
-  const pinLen = acct?.pinLength || acct?.meta?.pinLength || 6;
-  const pkField = pinField({
-    label: "Enter your Passkey",
-    name: "delete-entry-passkey",
-    length: pinLen,
-    autofocus: true,
-    placeholder: pinLen === "strong" ? "Enter your Passkey" : `${pinLen} digits (0–9)`
-  });
-  const msg = h("div", { class: "flow-msg", "aria-live": "polite" });
-  const delBtn = h("button", { class: "btn danger", type: "submit" }, "Delete");
-  const cancelBtn = h("button", { class: "btn glass", type: "button", onclick: () => sheet.close() }, "Cancel");
-
-  const form = h("form", {
-    novalidate: true,
-    class: "flow",
-    onsubmit: async (ev) => {
-      ev.preventDefault();
-      msg.replaceChildren();
-      const pk = pkField.input.value.trim();
-      if (!pk) {
-        msg.replaceChildren(notice("err", "Enter your Passkey to delete this password."));
-        pkField.input.focus();
-        return;
-      }
-      setBusy(delBtn, true, "Deleting…");
-      try {
-        await vault.remove(pk, entry.id);
-        sheet.close();
-        onDeleted?.();
-        toast("Deleted");
-      } catch (err) {
-        logAuthError("deleteEntry", err);
-        msg.replaceChildren(notice("err", errText(err)));
-        pkField.input.value = "";
-        pkField.input.focus();
-      } finally {
-        setBusy(delBtn, false);
-      }
-    }
-  },
-    h("p", { class: "muted" }, `“${entry.service}” will be removed from all your devices. This can’t be undone.`),
-    pkField.root,
-    msg,
-    h("div", { class: "row-btns" }, cancelBtn, delBtn)
-  );
-
-  const sheet = openSheet({
+/** Delete = one confirmation, then Move to Recycle Bin (30 days). No passkey. */
+export async function openDeleteEntrySheet(ctx, entry, onDeleted) {
+  const ok = await confirmSheet({
     title: "Delete this password?",
-    content: form
+    text: `Move “${entry.service}” to Recycle Bin? It stays there for 30 days, then it is permanently deleted.`,
+    yes: "Delete",
+    danger: true
   });
-  return sheet;
+  if (!ok) return;
+  await ctx.vault.remove(entry.id);
+  toast("Moved to Recycle Bin");
+  onDeleted?.();
 }
 
 export function openDetail(ctx, id, onChange) {

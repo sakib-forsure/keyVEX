@@ -1360,12 +1360,9 @@ describe("Issue D & Audit P1 — Durable Cloud Outbox, Cross-Device Tombstone No
     expect(devA.syncStatus).toBe("cloud");
     expect(devA.pendingOutboxCount).toBe(0);
     expect(devA.list().map((e) => e.service).sort()).toEqual(["ConflictTarget", "KeepMe"]);
-    expect(devA.get(entry2.id)).toBeNull();
-
-    // Verify remote tombstone was written to Firestore tombstones subcollection AND compact meta.deletedEntries
-    expect(devA.account.meta.deletedEntries[entry2.id]).toBeTruthy();
-    const remoteTombs = await firestoreListAllTombstones(acct.uid, acct.idToken);
-    expect(remoteTombs[entry2.id]).toBeTruthy();
+    // Delete = Recycle Bin (30 days), entry stays encrypted in vault, hidden from list
+    expect(devA.get(entry2.id).trashedAt).toBeTruthy();
+    expect(devA.trashList().map((e) => e.id)).toContain(entry2.id);
 
     const conflicts = await devA.getConflicts();
     expect(conflicts).toHaveLength(1);
@@ -1383,12 +1380,14 @@ describe("Issue D & Audit P1 — Durable Cloud Outbox, Cross-Device Tombstone No
     await devB.unlockWithPasskey("7392");
     expect(devB.get(entry1.id)).toBeTruthy();
 
-    await devA.remove("7392", entry1.id);
+    await devA.remove(entry1.id);
     expect(devA.pendingOutboxCount).toBe(0);
-    expect(devA.get(entry1.id)).toBeNull();
+    expect(devA.list().map((e) => e.id)).not.toContain(entry1.id);
+    expect(devA.trashList().map((e) => e.id)).toContain(entry1.id);
 
     await devB.sync();
-    expect(devB.get(entry1.id)).toBeNull();
+    expect(devB.list().map((e) => e.id)).not.toContain(entry1.id);
+    expect(devB.trashList().map((e) => e.id)).toContain(entry1.id);
   });
 });
 
@@ -1775,10 +1774,13 @@ describe("PART 7 — v2.4.0 Security Simplification & Hardening (Items 1–9)", 
     await expect(v.importEntries("9876", [{ service: "Imp", username: "u", password: "p" }])).rejects.toMatchObject({ code: "BAD_PASSKEY" });
     expect(await v.importEntries("7392", [{ service: "Imp", username: "u", password: "p" }])).toBe(1);
 
-    // 6. remove
-    await expect(v.remove("9876", saved.id)).rejects.toMatchObject({ code: "BAD_PASSKEY" });
-    await v.remove("7392", saved.id);
-    expect(v.get(saved.id)).toBeNull();
+    // 6. remove = Move to Recycle Bin, no passkey needed
+    await v.remove(saved.id);
+    expect(v.list().map((e) => e.id)).not.toContain(saved.id);
+    expect(v.trashList().map((e) => e.id)).toContain(saved.id);
+    await v.restore(saved.id);
+    expect(v.list().map((e) => e.id)).toContain(saved.id);
+    await v.remove(saved.id);
 
     // 7. changePasskey
     await expect(v.changePasskey("9876", "482916")).rejects.toMatchObject({ code: "BAD_PASSKEY" });
@@ -2477,9 +2479,9 @@ describe("v1.0.0 Complete Project Repair, Build Stabilization & Production Readi
       await v.removeExternalImport("7392", extSecond.id);
       expect(v.listExternalImports()).toHaveLength(0);
 
-      // Bulk delete nativeEntry1 and nativeEntry2 with Passkey verification
-      await expect(v.removeMany("0000", [nativeEntry1.id, nativeEntry2.id])).rejects.toMatchObject({ code: "BAD_PASSKEY" });
-      const bulkRes = await v.removeMany("7392", [nativeEntry1.id, nativeEntry2.id]);
+      // Bulk delete = Move to Recycle Bin, no passkey needed
+      const bulkRes = await v.removeMany([nativeEntry1.id, nativeEntry2.id]);
+      expect(v.trashList().map((e) => e.id)).toContain(nativeEntry1.id);
       expect(bulkRes.removedCount).toBe(2);
       expect(v.list().map((e) => e.id)).not.toContain(nativeEntry1.id);
       expect(v.list().map((e) => e.id)).toContain(nativeEntry3.id);
@@ -2605,12 +2607,12 @@ describe("Offline-first — PIN vault, queued changes, auto-sync without duplica
     const r = await v.syncPending();
     expect(r.remaining).toBe(0);
     expect(v.syncStatus).toBe("cloud");
-    expect(countRemoteEntries(acct.uid)).toBe(2);
+    expect(countRemoteEntries(acct.uid)).toBe(3); // 2 active + 1 in Recycle Bin (encrypted)
 
-    // a second device sees exactly the same 2 entries; running sync again does not duplicate anything
+    // a second device sees exactly the same 2 active entries; running sync again does not duplicate anything
     await v.sync();
     await v.sync();
-    expect(countRemoteEntries(acct.uid)).toBe(2);
+    expect(countRemoteEntries(acct.uid)).toBe(3);
     const v2 = openVault();
     await v2.signInAccount({ email: "queue@gmail.com", password: "QueueSecret!9" });
     await v2.unlockWithPasskey("7392");

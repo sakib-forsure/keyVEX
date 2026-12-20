@@ -108,7 +108,8 @@ export const PASSKEY_RESET_VERIFY_TTL_MS = 5 * 60_000; // 5 minutes short-lived 
 export const STEP_UP_CACHE_TTL_MS = 60_000; // 60 seconds step-up cache for burst actions
 const TOMBSTONE_MAX_AGE_MS = 90 * 24 * 3_600_000; // 90 days
 const TOMBSTONE_CAP = 500;
-const META_TOMBSTONE_CAP = 50; // keep meta compact (< 20 KB) while full tombstones live in subcollection
+const META_TOMBSTONE_CAP = 50;
+export const TRASH_RETENTION_MS = 30 * 24 * 3_600_000; // Recycle Bin: 30 days
 
 export class VaultError extends Error {
   constructor(code, message, extra = {}) {
@@ -143,6 +144,7 @@ export function normalizeEntry(input, previous) {
     kind: input.kind === "api" ? "api" : "password",
     icon: /^data:image\//.test(String(input.icon || "")) ? clip(input.icon, LIMITS.icon) : "",
     favorite: !!input.favorite,
+    trashedAt: Number(input.trashedAt) || 0,
     createdAt: Number(previous?.createdAt || input.createdAt) || now,
     updatedAt: Number(input.updatedAt) || now,
     rev: prevRev + 1
@@ -166,6 +168,7 @@ function sanitizeLoadedEntry(raw, fallbackId, recordMeta = {}) {
     kind: raw?.kind === "api" ? "api" : "password",
     icon: /^data:image\//.test(String(raw?.icon || "")) ? clip(raw.icon, LIMITS.icon) : "",
     favorite: !!raw?.favorite,
+    trashedAt: Number(raw?.trashedAt) || 0,
     createdAt: Number(raw?.createdAt) || now,
     updatedAt: Number(raw?.updatedAt || recordMeta?.updatedAt || raw?.createdAt) || now,
     rev: Number(raw?.rev || recordMeta?.rev || 1) || 1
@@ -3662,7 +3665,16 @@ export class Vault {
   }
 
   /* ---------- entries ---------- */
-  list() { return [...this.#entries.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); }
+  list() { return [...this.#entries.values()].filter((e) => !e.trashedAt).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); }
+  trashList() { return [...this.#entries.values()].filter((e) => e.trashedAt).sort((a, b) => (b.trashedAt || 0) - (a.trashedAt || 0)); }
+  async restore(id) { const e = this.#entries.get(String(id)); if (!e) return null; return this.save({ ...e, trashedAt: 0 }); }
+  async purge(id) { this.#need(); return this.#removeInternal(String(id)); }
+  async emptyTrash() { const ids = this.trashList().map((e) => e.id); for (const id of ids) await this.#removeInternal(id); return ids.length; }
+  async purgeExpiredTrash(now = Date.now()) {
+    const expired = this.trashList().filter((e) => now - e.trashedAt >= TRASH_RETENTION_MS);
+    for (const e of expired) await this.#removeInternal(e.id);
+    return expired.length;
+  }
   get(id) { return this.#entries.get(id) || null; }
 
   async save(input) {
@@ -3724,33 +3736,13 @@ export class Vault {
    *   - Stores tombstones in `/users/{uid}/tombstones/{entryId}` and caps `meta.deletedEntries` so `meta` stays < 20 KB.
    *   - Deletes only the changed record from local IndexedDB without re-mirroring the entire vault.
    */
+  /** Delete = move to Recycle Bin (30 days). No passkey needed; one confirmation in UI. Accepts remove(id) or legacy remove(passkey, id). */
   async remove(firstArg, secondArg) {
     this.#need();
-    let passkey = "";
-    let id = "";
-
-    if (secondArg !== undefined) {
-      if (this.#entries.has(String(firstArg)) && !this.#entries.has(String(secondArg))) {
-        id = String(firstArg);
-        passkey = String(secondArg);
-      } else {
-        passkey = String(firstArg);
-        id = String(secondArg);
-      }
-      await this.requirePasskey(passkey, { allowCache: true });
-    } else {
-      const candidate = String(firstArg ?? "");
-      if (this.#entries.has(candidate) || (VALID_ID.test(candidate) && !/^\d{4,8}$/.test(candidate))) {
-        id = candidate;
-        if (this.#account?.email) {
-          await this.requirePasskey("", { allowCache: true });
-        }
-      } else {
-        await this.requirePasskey(candidate, { allowCache: false });
-      }
-    }
-
-    return this.#removeInternal(id);
+    const id = [firstArg, secondArg].map((x) => String(x ?? "")).find((x) => this.#entries.has(x)) || String(secondArg ?? firstArg ?? "");
+    const e = this.#entries.get(id);
+    if (!e) return null;
+    return this.save({ ...e, trashedAt: Date.now() });
   }
 
   async #removeInternal(id) {
@@ -4225,18 +4217,13 @@ export class Vault {
   /**
    * Bulk deletion of multiple password entries, protected by `requirePasskey(passkey)`.
    */
-  async removeMany(passkey, ids = []) {
+  async removeMany(firstArg, secondArg) {
     this.#need();
-    await this.requirePasskey(passkey, { allowCache: false });
-    const list = Array.isArray(ids) ? ids : [];
+    const list = Array.isArray(firstArg) ? firstArg : (Array.isArray(secondArg) ? secondArg : []);
     let removedCount = 0;
     for (const rawId of list) {
       const id = String(rawId || "");
-      if (!id) continue;
-      if (this.#entries.has(id)) {
-        await this.#removeInternal(id);
-        removedCount++;
-      }
+      if (id && this.#entries.has(id) && !this.#entries.get(id).trashedAt) { await this.remove(id); removedCount++; }
     }
     return { ok: true, removedCount };
   }

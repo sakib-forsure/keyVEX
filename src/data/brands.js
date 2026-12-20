@@ -46,9 +46,6 @@ export const SERVICES = [
   { name:"Fiverr", web:"www.fiverr.com", cat:"Work" },
   { name:"Upwork", web:"www.upwork.com", cat:"Work" },
   { name:"Binance", web:"www.binance.com", cat:"Banking" },
-  { name:"bKash", web:"www.bkash.com", cat:"Banking" },
-  { name:"Nagad", web:"www.nagad.com.bd", cat:"Banking" },
-  { name:"Daraz", web:"www.daraz.com.bd", cat:"Shopping" },
   { name:"eBay", web:"www.ebay.com", cat:"Shopping" },
   { name:"AliExpress", web:"www.aliexpress.com", cat:"Shopping" },
   { name:"Steam", web:"store.steampowered.com", cat:"Entertainment" },
@@ -62,8 +59,6 @@ export const SERVICES = [
   { name:"Asana", web:"asana.com", cat:"Work" },
   { name:"Airbnb", web:"www.airbnb.com", cat:"Other" },
   { name:"Uber", web:"www.uber.com", cat:"Other" },
-  { name:"Pathao", web:"pathao.com", cat:"Other" },
-  { name:"Foodpanda", web:"www.foodpanda.com.bd", cat:"Shopping" },
   { name:"Coursera", web:"www.coursera.org", cat:"Work" },
   { name:"Udemy", web:"www.udemy.com", cat:"Work" },
   { name:"Duolingo", web:"www.duolingo.com", cat:"Work" },
@@ -126,5 +121,5 @@ export const BRANDS = {
 
 export const API_PROVIDERS = ["Gemini","Groq","OpenRouter","OpenAI","Claude","Tavily","ElevenLabs","Firebase","Supabase","Vercel","Netlify","GitHub","Stripe","Other"];
 export const BRAND_COLORS = {
- messenger:"#0084FF",snapchat:"#E8C800",pinterest:"#E60023",reddit:"#FF4500",twitch:"#9146FF",chatgpt:"#10A37F",claude:"#D97757",gemini:"#4285F4",outlook:"#0078D4",yahoo:"#6001D2",icloud:"#3693F3",dropbox:"#0061FF","google drive":"#34A853",notion:"#111111",figma:"#1E1E1E",canva:"#00C4CC",vercel:"#111111",netlify:"#00AD9F",firebase:"#F5820B",supabase:"#3ECF8E",render:"#46E3B7",wordpress:"#21759B",shopify:"#95BF47",fiverr:"#1DBF73",upwork:"#14A800",binance:"#F0B90B",bkash:"#E2136E",nagad:"#F6921E",daraz:"#F57224",ebay:"#E53238",aliexpress:"#E62E04",steam:"#171A21",playstation:"#0070D1",xbox:"#107C10","free fire":"#E63B2E","pubg mobile":"#F2A900",zoom:"#2D8CFF",slack:"#4A154B",trello:"#0079BF",asana:"#F06A6A",airbnb:"#FF5A5F",uber:"#111111",pathao:"#E63B2E",foodpanda:"#D70F64",coursera:"#0056D2",udemy:"#A435F0",duolingo:"#58CC02",soundcloud:"#FF5500","apple music":"#FA2C55","prime video":"#00A8E1","disney+":"#113CCF","hbo max":"#5822B4",vimeo:"#1AB7EA",behance:"#1769FF",gitlab:"#FC6D26",bitbucket:"#0052CC",digitalocean:"#0080FF",cloudflare:"#F38020",namecheap:"#DE3723",godaddy:"#1BDBDB",wise:"#9FE870",payoneer:"#FF4800",stripe:"#635BFF",openai:"#10A37F",groq:"#F55036",openrouter:"#6467F2",tavily:"#1A73E8",elevenlabs:"#111111",microsoft:"#00A4EF"
+ messenger:"#0084FF",snapchat:"#E8C800",pinterest:"#E60023",reddit:"#FF4500",twitch:"#9146FF",chatgpt:"#10A37F",claude:"#D97757",gemini:"#4285F4",outlook:"#0078D4",yahoo:"#6001D2",icloud:"#3693F3",dropbox:"#0061FF","google drive":"#34A853",notion:"#111111",figma:"#1E1E1E",canva:"#00C4CC",vercel:"#111111",netlify:"#00AD9F",firebase:"#F5820B",supabase:"#3ECF8E",render:"#46E3B7",wordpress:"#21759B",shopify:"#95BF47",fiverr:"#1DBF73",upwork:"#14A800",binance:"#F0B90B",ebay:"#E53238",aliexpress:"#E62E04",steam:"#171A21",playstation:"#0070D1",xbox:"#107C10","free fire":"#E63B2E","pubg mobile":"#F2A900",zoom:"#2D8CFF",slack:"#4A154B",trello:"#0079BF",asana:"#F06A6A",airbnb:"#FF5A5F",uber:"#111111",coursera:"#0056D2",udemy:"#A435F0",duolingo:"#58CC02",soundcloud:"#FF5500","apple music":"#FA2C55","prime video":"#00A8E1","disney+":"#113CCF","hbo max":"#5822B4",vimeo:"#1AB7EA",behance:"#1769FF",gitlab:"#FC6D26",bitbucket:"#0052CC",digitalocean:"#0080FF",cloudflare:"#F38020",namecheap:"#DE3723",godaddy:"#1BDBDB",wise:"#9FE870",payoneer:"#FF4800",stripe:"#635BFF",openai:"#10A37F",groq:"#F55036",openrouter:"#6467F2",tavily:"#1A73E8",elevenlabs:"#111111",microsoft:"#00A4EF"
 };
