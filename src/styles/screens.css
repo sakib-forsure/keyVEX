@@ -294,3 +294,30 @@ button.tile:active { transform: scale(0.98); }
  .auth-split .flow>*:nth-child(5){order:3}.auth-split .flow>*:nth-child(6){order:4}
  .auth-split .flow>*:nth-child(7){order:5}.auth-split .flow>*:nth-child(8){order:6}
 }
+
+/* Final animated radius rings + clean split polish */
+.screen.auth-split{position:relative;overflow:hidden;isolation:isolate}
+.screen.auth-split::before,.screen.auth-split::after{content:"";position:absolute;border:1px solid rgba(140,200,255,.22);border-radius:50%;pointer-events:none;z-index:-1;animation:ringMove 14s ease-in-out infinite alternate}
+.screen.auth-split::before{width:720px;height:720px;right:-300px;top:-320px;box-shadow:0 0 0 90px rgba(98,192,255,.035),0 0 0 190px rgba(98,192,255,.025),0 0 0 300px rgba(98,192,255,.018)}
+.screen.auth-split::after{width:560px;height:560px;left:-280px;bottom:-300px;animation-duration:18s;animation-direction:alternate-reverse;box-shadow:0 0 0 80px rgba(98,192,255,.03),0 0 0 170px rgba(98,192,255,.02)}
+@keyframes ringMove{from{transform:translate(0,0) scale(1)}to{transform:translate(-70px,55px) scale(1.08)}}
+@media (min-width:960px){
+ .auth-hero::before{animation:ringMove 16s ease-in-out infinite alternate}
+ .auth-hero::after{animation:ringMove 12s ease-in-out infinite alternate-reverse}
+ .auth-hero-copy{padding-bottom:8px}
+ .auth-split .auth-card{width:min(560px,100%);box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+ .auth-split .field label{text-align:left;font-weight:700;color:#e4f0ff}
+ .auth-split input{background:rgba(3,13,43,.55)!important;border-color:rgba(140,200,255,.28)!important;color:#fff}
+ .auth-split .btn.primary{background:linear-gradient(90deg,#3781fc,#62c0ff);border-radius:999px;min-height:54px}
+ .auth-split .auth-divider{color:#9fc6ff;text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){.screen.auth-split::before,.screen.auth-split::after,.auth-hero::before,.auth-hero::after{animation:none}}
+@media (min-width:960px){
+ .auth-split .flow>*:nth-child(3){order:6}.auth-split .flow>*:nth-child(4){order:5}
+ .auth-split .flow>*:nth-child(7){order:7}.auth-split .flow>*:nth-child(8){order:8}
+ .auth-split .flow:has(>:nth-child(9))>*:nth-child(7){order:5}
+ .auth-split .flow:has(>:nth-child(9))>*:nth-child(8){order:8}
+ .auth-split .flow:has(>:nth-child(9))>*:nth-child(9){order:9}
+}
+
+@media (min-width:960px){.auth-split .flow:has(>:nth-child(9))>*:nth-child(4){order:6}}
