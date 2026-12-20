@@ -1,6 +1,7 @@
 import { h, svg } from "../dom.js";
 import { icon } from "../icons.js";
 import { brand } from "../components/brand.js";
+import { authHero, authShell } from "../components/authsplit.js";
 import { field, passwordField, pinField, notice } from "../components/fields.js";
 import { openSheet, setBusy } from "../components/sheet.js";
 import { masterPasswordSetup } from "../components/masterfield.js";
@@ -501,8 +502,8 @@ export function loginScreen(ctx, props = {}) {
       }
     }
   },
-    h("h2", { class: "flow-title" }, "Sign in to KeyVEX"),
-    h("p", { class: "muted small flow-sub" }, "Continue with Google or sign in with your email and password."),
+    h("h2", { class: "flow-title" }, "Welcome back"),
+    h("p", { class: "muted small flow-sub" }, "Sign in to open your encrypted vault."),
     gBtn,
     h("div", { class: "auth-divider" }, h("span", null, "or continue with email")),
     emailField.root,
@@ -511,11 +512,8 @@ export function loginScreen(ctx, props = {}) {
     btn
   ));
 
-  return h("main", { class: "screen center auth" },
-    h("div", { class: "rise" }, brand({ size: "xl", tag: "h1" })),
-    card,
+  return authShell(authHero(), h("div",{class:"auth-mobile-brand rise"},brand({size:"xl",tag:"h1"})), card,
     h("div", { class: "auth-switch rise", style: { "--d": "220ms" } },
-      h("p", { class: "muted small" }, "Don’t have an account?"),
-      h("button", { class: "btn glass", type: "button", onclick: () => ctx.go("register") }, icon("plus", 18), "Create account"))
-  );
+      h("p", { class: "muted small" }, "New to KeyVEX?"),
+      h("button", { class: "btn glass", type: "button", onclick: () => ctx.go("register") }, icon("plus", 18), "Create account")));
 }
