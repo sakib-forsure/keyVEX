@@ -3,7 +3,7 @@ import { brand } from "./brand.js";
 export function authHero(){
  return h("aside",{class:"auth-hero","aria-hidden":"true"},
   h("div",{class:"auth-hero-brand"},brand({size:"sm",slogan:false})),
-  h("img",{class:"auth-locker",src:"/locker.gif",alt:""}),
+  h("img",{class:"auth-locker",src:"/locker.png",alt:""}),
   h("div",{class:"auth-hero-copy"},
    h("h2",null,"Your passwords,",h("span",null,"locked & yours.")),
    h("p",null,"One vault for every password and API key."),

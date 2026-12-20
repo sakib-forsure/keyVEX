@@ -294,4 +294,3 @@ button.tile:active { transform: scale(0.98); }
  .auth-split .flow>*:nth-child(5){order:3}.auth-split .flow>*:nth-child(6){order:4}
  .auth-split .flow>*:nth-child(7){order:5}.auth-split .flow>*:nth-child(8){order:6}
 }
-@media (min-width:960px){.auth-locker{border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 62%,transparent 72%);mask-image:radial-gradient(circle,#000 62%,transparent 72%)}}
