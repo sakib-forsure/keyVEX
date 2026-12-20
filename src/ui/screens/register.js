@@ -1,6 +1,7 @@
 import { h } from "../dom.js";
 import { icon } from "../icons.js";
 import { brand } from "../components/brand.js";
+import { authHero, authShell } from "../components/authsplit.js";
 import { field, notice } from "../components/fields.js";
 import { setBusy } from "../components/sheet.js";
 import { masterPasswordSetup } from "../components/masterfield.js";
@@ -101,11 +102,8 @@ export function registerScreen(ctx) {
     btn
   ));
 
-  return h("main", { class: "screen center auth" },
-    brand({ size: "sm", slogan: false }),
-    card,
+  return authShell(authHero(), h("div",{class:"auth-mobile-brand"},brand({size:"sm",slogan:false})), card,
     h("div", { class: "auth-switch" },
       h("p", { class: "muted small" }, "Already have an account?"),
-      h("button", { class: "btn glass", type: "button", onclick: () => ctx.go("login") }, icon("chevron", 16), "Sign in"))
-  );
+      h("button", { class: "btn glass", type: "button", onclick: () => ctx.go("login") }, icon("chevron", 16), "Sign in")));
 }
