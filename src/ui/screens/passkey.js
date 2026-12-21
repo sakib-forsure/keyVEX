@@ -1,7 +1,6 @@
 import { h } from "../dom.js";
 import { icon } from "../icons.js";
 import { brand } from "../components/brand.js";
-import { authShell } from "../components/authsplit.js";
 import { passwordField, pinField, pinLengthSelector, notice } from "../components/fields.js";
 import { openSheet, confirmSheet, setBusy } from "../components/sheet.js";
 import { toast } from "../components/feedback.js";
@@ -329,6 +328,15 @@ export function passkeyScreen(ctx, props = {}) {
 
   const msg = h("div", { class: "flow-msg", "aria-live": "polite" }, props.notice && notice("info", props.notice));
   const titleEl = h("h2", { class: "flow-title" }, isSetup ? "Set your Vault Passkey" : "Unlock with Passkey");
+  const subEl = h(
+    "p",
+    { class: "muted small flow-sub" },
+    isSetup
+      ? "Set a 4 or 6 digit Passkey to encrypt and unlock your vault on any device."
+      : (unlockLockedLen === "strong"
+          ? "Enter your strong Passkey to open your encrypted vault."
+          : `Enter your ${unlockLockedLen}-digit Passkey to open your encrypted vault.`)
+  );
   const btn = h("button", { class: "btn primary", type: "submit" }, isSetup ? "Save Passkey & Open Vault" : "Unlock Vault");
 
   const forgotPasskeyBtn = h(
@@ -400,6 +408,11 @@ export function passkeyScreen(ctx, props = {}) {
     again.input.placeholder = `Repeat ${lenPicker.value} digits`;
 
     titleEl.textContent = isSetup ? "Set your Vault Passkey" : "Unlock with Passkey";
+    subEl.textContent = isSetup
+      ? "Set a 4 or 6 digit Passkey to encrypt and unlock your vault on any device."
+      : (curLockedLen === "strong"
+          ? "Enter your strong Passkey to open your encrypted vault."
+          : `Enter your ${curLockedLen}-digit Passkey to open your encrypted vault.`);
     btn.textContent = isSetup ? "Save Passkey & Open Vault" : "Unlock Vault";
     btn.dataset.label = btn.textContent;
   };
@@ -420,6 +433,7 @@ export function passkeyScreen(ctx, props = {}) {
   const formNodes = [
     userBadge,
     titleEl,
+    subEl,
     passkey.root
   ];
   if (isSetup) {
@@ -517,10 +531,10 @@ export function passkeyScreen(ctx, props = {}) {
     }
   }, ...formNodes));
 
-  return authShell({
-    brandNode: h("div", { class: "auth-phone-brand" }, brand({ size: "sm", slogan: false })),
+  return h("main", { class: "screen center auth" },
+    brand({ size: "sm", slogan: false }),
     card,
-    switchNode: h("div", { class: "auth-switch" },
+    h("div", { class: "auth-switch" },
       h("p", { class: "muted small" }, `Not ${acct.email}?`),
       h("button", {
         class: "btn glass",
@@ -536,5 +550,5 @@ export function passkeyScreen(ctx, props = {}) {
           await ctx.logoutAccount("Signed out of your account.");
         }
       }, icon("lock", 16), "Switch account / Sign out"))
-  });
+  );
 }
